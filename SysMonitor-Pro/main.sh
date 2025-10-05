@@ -11,7 +11,7 @@ IFS=$'\n\t'        # Configuration sécurisée du séparateur de champs
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
 readonly SCRIPT_VERSION="1.0.0"
-readonly START_TIME=$(date +%s.%N)
+readonly START_TIME=$(date +%s)
 
 # Répertoire temporaire pour cette session
 TEMP_DIR=""
@@ -140,35 +140,34 @@ validate_module_functions() {
 cleanup() {
     local exit_code=$?
     
-    log_info "Nettoyage en cours (code de sortie: $exit_code)"
+    echo "Nettoyage en cours (code de sortie: $exit_code)"
     
     # Nettoyage du répertoire temporaire
-    if [[ -n "$TEMP_DIR" && -d "$TEMP_DIR" ]]; then
+    if [[ -n "${TEMP_DIR:-}" && -d "${TEMP_DIR:-}" ]]; then
         rm -rf "$TEMP_DIR" 2>/dev/null || true
-        log_debug "Répertoire temporaire supprimé: $TEMP_DIR"
+        echo "Répertoire temporaire supprimé: $TEMP_DIR"
     fi
     
     # Arrêt des processus enfants
     local child_pids=$(jobs -p 2>/dev/null || true)
     if [[ -n "$child_pids" ]]; then
-        log_debug "Arrêt des processus enfants: $child_pids"
+        echo "Arrêt des processus enfants: $child_pids"
         kill $child_pids 2>/dev/null || true
         sleep 2
         kill -9 $child_pids 2>/dev/null || true
     fi
     
     # Calcul du temps total d'exécution
-    local end_time=$(date +%s.%N)
-    local total_duration=$(echo "$end_time - $START_TIME" | bc -l 2>/dev/null || echo "0")
-    local total_duration_s=${total_duration%.*}
+    local end_time=$(date +%s)
+    local total_duration=$((end_time - START_TIME))
     
-    log_info "Session $SESSION_ID terminée après ${total_duration_s}s"
+    echo "Session ${SESSION_ID:-N/A} terminée après ${total_duration}s"
     
     # Résumé final
     if [[ $exit_code -eq 0 ]]; then
-        log_success "SysMonitor Pro terminé avec succès"
+        echo "✅ SysMonitor Pro terminé avec succès"
     else
-        log_error "SysMonitor Pro terminé avec des erreurs (code: $exit_code)"
+        echo "❌ SysMonitor Pro terminé avec des erreurs (code: $exit_code)"
     fi
     
     exit $exit_code
@@ -176,9 +175,9 @@ cleanup() {
 
 # Configuration des gestionnaires de signaux
 trap cleanup EXIT
-trap 'log_warning "Signal SIGINT reçu, arrêt en cours..."; exit 130' INT
-trap 'log_warning "Signal SIGTERM reçu, arrêt en cours..."; exit 143' TERM
-trap 'log_error "Signal SIGHUP reçu, redémarrage des logs"; init_logger' HUP
+trap 'echo "⚠️ Signal SIGINT reçu, arrêt en cours..."; exit 130' INT
+trap 'echo "⚠️ Signal SIGTERM reçu, arrêt en cours..."; exit 143' TERM
+trap 'echo "📡 Signal SIGHUP reçu, redémarrage des logs" >&2' HUP
 
 # === FONCTIONS D'ORCHESTRATION ===
 

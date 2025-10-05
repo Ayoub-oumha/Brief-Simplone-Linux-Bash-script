@@ -21,7 +21,7 @@ is_log_level_enabled() {
     local current_level="$1"
     local configured_level="${LOG_LEVEL:-INFO}"
     
-    local levels_priority=([DEBUG]=0 [INFO]=1 [WARNING]=2 [ERROR]=3 [CRITICAL]=4)
+    declare -A levels_priority=([DEBUG]=0 [INFO]=1 [WARNING]=2 [ERROR]=3 [CRITICAL]=4)
     
     [[ ${levels_priority[$current_level]} -ge ${levels_priority[$configured_level]} ]]
 }
